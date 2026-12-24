@@ -139,12 +139,22 @@ details.teacher summary { cursor: pointer; font-weight: 700; }
   .p-grid span { aspect-ratio: 1 / 1; border-right: 1px solid #555; border-bottom: 1px solid #555; display: grid; place-items: center;
     font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif; font-size: 15pt; break-inside: avoid; }
 }
+.level-pill { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: .85rem; }
+.para-map { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.para-map span { border-radius: 10px; padding: 2px 10px; font-size: .8rem; background: #f1ede6; color: var(--muted); }
+.para-map span.on { background: var(--ok); color: #fff; font-weight: 700; }
+.preview .para-row { display: flex; gap: 8px; align-items: flex-start; }
+.preview .para-row p { flex: 1; }
+.swap { border: 2px solid var(--ok); background: #fff; color: var(--ok); border-radius: 999px; padding: 0 10px; font-size: .85rem; white-space: nowrap; margin-top: 6px; }
+.goal { font-size: .9rem; color: var(--muted); }
+.goal b { color: var(--ok); }
 </style>
 </head>
 <body>
 <header class="top">
   <a class="speak-toggle" href="../" style="text-decoration:none;color:inherit">🏠 題目</a>
   <h1>✏️ 作文小幫手：那次，我流下眼淚</h1>
+  <button class="level-pill" id="levelPill"></button>
   <button class="speak-toggle" id="speakToggle" aria-pressed="true">🔈 點選時唸出來</button>
   <span class="save-state" id="saveState">會自動儲存在這台裝置</span>
 </header>
@@ -277,7 +287,7 @@ const Q = {
     opts: () => [{ v: '學校的操場上', e: '🏟️' }, { v: '教室裡', e: '🏫' }, { v: '家裡', e: '🏠' }, { v: '公園裡', e: '🌳' }, { v: '醫院裡', e: '🏥' }, { v: '比賽會場', e: '🏆' }, { v: '阿公阿嬤家', e: '👴' }, { v: '游泳池', e: '🏊' }] },
   who: { q: '當時有誰在？', mode: 'many', other: '自己寫人物',
     opts: () => [{ v: '媽媽', e: '👩' }, { v: '爸爸', e: '👨' }, { v: '阿公', e: '👴' }, { v: '阿嬤', e: '👵' }, { v: '哥哥', e: '👦' }, { v: '姊姊', e: '👧' }, { v: '弟弟', e: '🧒' }, { v: '妹妹', e: '👶' }, { v: '好朋友', e: '🧑‍🤝‍🧑' }, { v: '同學', e: '👫' }, { v: '老師', e: '👩‍🏫' }, { v: '教練', e: '🧑‍💼' }, { v: '只有我自己', e: '🙋' }] },
-  before: { q: '事情發生以前，你的心情怎麼樣？', mode: 'one',
+  before: { lv: 2, q: '事情發生以前，你的心情怎麼樣？', mode: 'one',
     opts: () => [{ v: '充滿期待', e: '🤩' }, { v: '有一點緊張', e: '😬' }, { v: '很開心', e: '😄' }, { v: '和平常一樣', e: '🙂' }, { v: '有一點害怕', e: '😨' }, { v: '不太舒服', e: '🤒' }] },
   steps: { q: '事情是怎麼發生的？', mode: 'many', req: 1, long: 1, other: '自己加一句', hint: '照順序選，可以選很多句',
     opts: () => list(evObj() ? evObj().steps : GENERIC_STEPS[T()]) },
@@ -290,15 +300,15 @@ const Q = {
     opts: () => (SPEECH[T()] || []).map(s => ({ v: s.t, e: s.me ? '🙋 我說' : '🗣️ {P}說', me: s.me })) },
   feel: { q: '你心裡有什麼感覺？（心理）', mode: 'many', req: 1,
     opts: () => [{ v: '難過', e: '😢' }, { v: '委屈', e: '😣' }, { v: '感動', e: '🥹' }, { v: '開心', e: '😄' }, { v: '後悔', e: '😔' }, { v: '生氣', e: '😠' }, { v: '溫暖', e: '🤗' }, { v: '驕傲', e: '😎' }, { v: '害怕', e: '😨' }, { v: '失望', e: '😞' }, { v: '捨不得', e: '🥺' }, { v: '緊張', e: '😰' }] },
-  like: { q: '你的心好像什麼？', mode: 'one', long: 1,
+  like: { lv: 2, q: '你的心好像什麼？', mode: 'one', long: 1,
     opts: () => [{ v: '好像被針刺了一下', e: '📌' }, { v: '好像壓著一顆大石頭', e: '🪨' }, { v: '暖暖的，好像被太陽包圍', e: '☀️' }, { v: '怦怦地跳得好快', e: '💓' }, { v: '空空的，好像少了什麼', e: '🕳️' }, { v: '好像要飛起來了', e: '🎈' }] },
-  think: { q: '你心裡在想什麼？', mode: 'one', long: 1, other: '自己寫心裡的話', opts: () => list(THINK[T()]).map(o => ({ ...o, e: '💭' })) },
+  think: { lv: 2, q: '你心裡在想什麼？', mode: 'one', long: 1, other: '自己寫心裡的話', opts: () => list(THINK[T()]).map(o => ({ ...o, e: '💭' })) },
   why: { q: '你為什麼會流下眼淚？', mode: 'one', req: 1, long: 1, other: '自己寫原因', opts: () => list(WHY[T()]) },
   later: { q: '後來怎麼樣了？', mode: 'one', long: 1, other: '自己寫結果', opts: () => list(LATER[T()]) },
-  after: { q: '哭完以後，你的心情變得怎樣？', mode: 'one',
+  after: { lv: 2, q: '哭完以後，你的心情變得怎樣？', mode: 'one',
     opts: () => [{ v: '輕鬆多了', e: '😌', s: '覺得輕鬆多了' }, { v: '慢慢平靜下來', e: '🍃', s: '的心慢慢平靜下來' }, { v: '心裡暖暖的', e: '🤗', s: '的心裡暖暖的' }, { v: '還有一點難過，但是好多了', e: '🌤️', s: '雖然還有一點難過，但是好多了' }, { v: '充滿了力量', e: '💪', s: '覺得全身充滿了力量' }] },
   learn: { q: '這次流淚讓你明白了什麼？', mode: 'many', req: 1, long: 1, other: '自己寫明白的事', opts: () => list([...(LEARN[T()] || []), ...LEARN_COMMON]).map(o => ({ ...o, e: '💡' })) },
-  future: { q: '以後你想怎麼做？', mode: 'one', long: 1, other: '自己寫',
+  future: { lv: 2, q: '以後你想怎麼做？', mode: 'one', long: 1, other: '自己寫',
     opts: () => [{ v: '以後我要更努力，不輕易放棄', e: '💪' }, { v: '以後我要好好珍惜身邊的人', e: '❤️' }, { v: '以後我要先把事情問清楚，不隨便誤會別人', e: '🔍' }, { v: '以後我要好好謝謝{P}，也要學著照顧別人', e: '🙏' }, { v: '以後遇到困難，我會勇敢面對', e: '🦁' }] }
 };
 Object.entries(Q).forEach(([k, q]) => { q.id = k; });
@@ -317,7 +327,8 @@ const PAGES = [
 ];
 
 /* ================= 狀態 ================= */
-const blank = () => ({ page: 0, name: '', sel: {}, other: {}, view: 'preview', custom: null, customSrc: '', submittedAt: '' });
+const PARA_NAMES = ['開頭', '經過', '流淚那一刻', '結尾'];
+const blank = () => ({ page: 0, name: '', level: 'basic', vary: [0, 0, 0, 0], sel: {}, other: {}, view: 'preview', custom: null, customSrc: '', submittedAt: '' });
 let state = blank();
 let speakOn = true;
 try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && typeof s === 'object') state = Object.assign(state, s); } catch (e) {}
@@ -342,7 +353,10 @@ function clean(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/[
 function joinList(a) { return a.length <= 1 ? (a[0] || '') : a.length === 2 ? a[0] + '和' + a[1] : a.slice(0, -1).join('、') + '和' + a[a.length - 1]; }
 function end(s) { s = s.trim(); return !s ? '' : /[。！？」…]$/.test(s) ? s : s.replace(/[，、；：,]$/, '') + '。'; }
 // 取得某題的有效選擇（排除已不存在的選項），自己寫的內容放最後
+const shown = id => !(Q[id].lv === 2 && state.level === 'basic');
+function picker(i) { let n = 0; const seed = (state.vary || [])[i] || 0; return arr => arr[(seed + n++) % arr.length]; }
 function vals(id) {
+  if (!shown(id)) return [];
   const q = Q[id];
   const valid = q.opts().map(o => o.v);
   const out = (state.sel[id] || []).filter(v => valid.includes(v));
@@ -372,8 +386,9 @@ function genParas() {
     else if (ev) s += '，發生了一件讓我難忘的事：' + txt(ev) + '。';
     else s = (time || place || ps.length) ? s + '。' : '';
     const b = one('before');
-    if (b) s += `那時候，我的心裡${txt(b)}。`;
-    if (s) s += '沒想到，這件事竟然讓我流下了眼淚。';
+    const pk = picker(0);
+    if (b) s += pk(['那時候，', '當時，']) + `我的心裡${txt(b)}。`;
+    if (s) s += pk(['沒想到，這件事竟然讓我流下了眼淚。', '誰也沒想到，那一天我會流下眼淚。', '那一天發生的事，我到現在都忘不了。']);
     paras[0] = s;
   }
   // 第二段：經過 + 看見聽見
@@ -381,10 +396,12 @@ function genParas() {
   // 第三段：表情、動作、語言、心理
   {
     let s = '';
+    const pk = picker(2);
+    const moment = pk(['那一刻，', '就在這個時候，', '忽然之間，']);
     const face = vals('face').map(txt);
-    if (face.length) s += '那一刻，' + face.join('，') + '。';
+    if (face.length) s += moment + face.join('，') + '。';
     const act = vals('act').map(txt);
-    if (act.length) s += (face.length ? '' : '那一刻，') + '我' + act.join('，') + '。';
+    if (act.length) s += (face.length ? '' : moment) + '我' + act.join('，') + '。';
     vals('say').forEach(v => {
       if (typeof v === 'object') s += `我說：「${end(v.other)}」`;
       else {
@@ -394,29 +411,31 @@ function genParas() {
     });
     const feel = vals('feel').map(txt);
     if (feel.length) {
-      let f = feel.length === 1 ? '我的心裡好' + feel[0] : '我的心裡又' + feel.join('又');
+      let f = feel.length === 1 ? pk(['我的心裡好', '我覺得好']) + feel[0] : pk(['我的心裡又', '我覺得又']) + feel.join('又');
       if (one('like')) f += '，' + txt(one('like'));
       s += f + '。';
     } else if (one('like')) s += '我的心' + txt(one('like')) + '。';
     const th = one('think');
-    if (th) s += `我心想：「${end(txt(th))}」`;
+    if (th) s += pk(['我心想：', '我在心裡對自己說：']) + `「${end(txt(th))}」`;
     paras[2] = s;
   }
   // 第四段：原因、結果、心情變化、體會、以後
   {
     let s = '';
+    const pk = picker(3);
     const why = one('why');
-    if (why) s += `我會流下眼淚，是因為${txt(why)}。`;
+    if (why) s += pk(['我會流下眼淚，是因為', '我之所以會哭，是因為', '這些眼淚，是因為']) + `${txt(why)}。`;
     const later = one('later');
-    if (later) s += `後來，${txt(later)}。`;
+    if (later) s += pk(['後來，', '過了一會兒，', '最後，']) + `${txt(later)}。`;
     const after = one('after');
     if (after) s += `哭完以後，我${Q.after.opts().find(o => o.v === after)?.s || txt(after)}。`;
     const learn = vals('learn').map(txt);
-    if (learn.length === 1) s += `這次流淚讓我明白了：${learn[0]}。`;
-    else if (learn.length > 1) s += `這次流淚讓我明白了：${learn.slice(0, -1).join('；')}；也明白了${learn[learn.length - 1]}。`;
+    const lead = pk(['這次流淚讓我明白了：', '這次的眼淚讓我學到：', '經過這件事，我明白了：']);
+    if (learn.length === 1) s += `${lead}${learn[0]}。`;
+    else if (learn.length > 1) s += `${lead}${learn.slice(0, -1).join('；')}；還有，${learn[learn.length - 1]}。`;
     const fu = one('future');
     if (fu) s += end(txt(fu));
-    if (s) s += '那一次流下的眼淚，我永遠都不會忘記。';
+    if (s) s += pk(['那一次流下的眼淚，我永遠都不會忘記。', '那一次的眼淚，會一直留在我的心裡。', '我永遠記得那一次流下的眼淚。']);
     paras[3] = s;
   }
   return paras;
@@ -477,6 +496,7 @@ function insertText(el, text) {
 /* ================= 畫面 ================= */
 function qHtml(id) {
   const q = Q[id];
+  if (!shown(id)) return '';
   let opts = q.opts();
   if (!persons().length) opts = opts.filter(o => !o.needP);
   const sel = state.sel[id] || [];
@@ -497,9 +517,16 @@ function qHtml(id) {
 function previewHtml(pg) {
   if (!pg.paras || !pg.paras.length) return '';
   const paras = genParas();
-  const shown = pg.paras.map(i => paras[i]).filter(Boolean);
+  const rows = pg.paras.filter(i => paras[i]).map(i => `<div class="para-row"><p>${esc(paras[i])}</p>${i !== 1 ? `<button class="swap" data-vary="${i}">🔀 換一種說法</button>` : ''}</div>`);
   return `<section class="preview" id="preview"><h3>📝 小幫手幫你寫成句子了 <button class="icon-btn" data-speak-preview="1">🔊 唸給我聽</button></h3>
-    ${shown.length ? shown.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="empty">點選上面的選項，句子就會出現在這裡。</p>'}</section>`;
+    ${rows.length ? rows.join('') : '<p class="empty">點選上面的選項，句子就會出現在這裡。</p>'}</section>`;
+}
+function paraMap(active) {
+  return `<div class="para-map">${PARA_NAMES.map((n, i) => `<span class="${active.includes(i) ? 'on' : ''}">第${'一二三四'[i]}段 ${n}</span>`).join('')}</div>`;
+}
+function goalHtml(n) {
+  const goal = state.level === 'basic' ? 200 : 350;
+  return `<span class="goal">全文共 <b>${n}</b> 字（${state.level === 'basic' ? '基礎版' : '進階版'}建議 ${goal} 字以上${n >= goal ? '，達成了！🎯' : ''}）</span>`;
 }
 function updatePreview() {
   const el = $('preview');
@@ -511,7 +538,7 @@ function updatePreview() {
 function pageDone(i) {
   const pg = PAGES[i];
   if (!pg.qs) return !!state.submittedAt;
-  return pg.qs.every(id => !Q[id].req || vals(id).length);
+  return pg.qs.every(id => !shown(id) || !Q[id].req || vals(id).length);
 }
 function renderNav() {
   $('stepNav').innerHTML = PAGES.map((p, i) => `<button data-go="${i}" class="${i === state.page ? 'current' : (p.qs ? p.qs.some(id => vals(id).length) && pageDone(i) : state.submittedAt) ? 'done' : ''}">${p.nav}</button>`).join('');
@@ -519,6 +546,7 @@ function renderNav() {
   const last = state.page === PAGES.length - 1;
   $('nextBtn').style.visibility = last ? 'hidden' : 'visible';
   $('nextBtn').textContent = state.page === PAGES.length - 2 ? '看我的作文 ✅' : '下一步 ➡';
+  $('levelPill').textContent = state.level === 'basic' ? '🌱 基礎版' : '🌳 進階版';
 }
 
 function render(keepScroll) {
@@ -534,13 +562,21 @@ function render(keepScroll) {
       <button class="btn secondary" data-speak="作文題目，那次，我流下眼淚。每個人都哭過。這次我們要寫一次讓你印象很深的流淚經驗。你只要一題一題點選答案，小幫手就會幫你把句子寫好。">🔊 唸給我聽</button>
       <label class="name" style="margin-top:14px">✍️ 我的名字：<input id="nameInput" value="${esc(state.name)}" placeholder="寫上名字" autocomplete="off"></label>
     </section>
-    <section class="card">${qHtml('type')}</section>
+    <section class="card">
+      <div class="q"><div class="q-head"><span class="text">要寫哪一種版本？</span><span class="badge one">選一個</span><span class="badge skip">老師可以幫忙選</span></div>
+      <div class="opts big">
+        <button class="opt" data-level="basic" aria-pressed="${state.level === 'basic'}"><span class="e">🌱</span><span>基礎版<br><small>題目比較少，一步一步寫</small></span></button>
+        <button class="opt" data-level="adv" aria-pressed="${state.level === 'adv'}"><span class="e">🌳</span><span>進階版<br><small>多了心情變化、比喻、心裡的話</small></span></button>
+      </div></div>
+      ${qHtml('type')}
+    </section>
     ${teacherHtml()}`;
   } else if (pg.qs) {
     const ev = one('event');
     h = `<section class="card">
       <h2 class="step-title"><span class="emoji">${pg.emoji}</span>${pg.title}</h2>
       ${T() ? `<p class="lead">${typeObj().e} ${typeObj().label}${ev ? '・' + esc(txt(ev)) : ''}</p>` : ''}
+      ${paraMap(pg.paras)}
       ${pg.qs.map(qHtml).join('')}
     </section>
     ${previewHtml(pg)}`;
@@ -564,7 +600,7 @@ function finalHtml() {
     return `<section class="card">
       <p class="done-banner">🎉 作文送出了！你好棒！</p>
       ${essayBox(paras)}
-      <p>全文共 <b>${countChars(paras)}</b> 字　・　送出時間：${esc(state.submittedAt)}</p>
+      <p>${goalHtml(countChars(paras))}　・　送出時間：${esc(state.submittedAt)}</p>
       <div class="actions">
         <button class="btn ok" data-print="lined">🖨️ 列印（橫線紙）</button>
         <button class="btn ok" data-print="grid">🖨️ 列印（稿紙格子）</button>
@@ -599,7 +635,9 @@ function finalHtml() {
     ${missing.length ? `<div class="tip">⚠️ 還有地方沒選：${missing.map(p => `<button class="icon-btn" data-go="${PAGES.indexOf(p)}">${p.emoji} ${p.title}</button>`).join(' ')}</div>` : ''}
     ${stale ? `<div class="tip">🔄 你改過前面的選項，但這篇作文是你之前改過的文字。<div class="actions"><button class="btn secondary" id="useGen">用新的選項重新產生</button><button class="btn secondary" id="keepCustom">保留我改的文字</button></div></div>` : ''}
     ${essayBox(paras)}
-    <p>全文共 <b>${countChars(paras)}</b> 字　<button class="icon-btn" id="readAll">🔊 唸整篇給我聽</button></p>
+    <p>${goalHtml(countChars(paras))}　<button class="icon-btn" id="readAll">🔊 唸整篇給我聽</button></p>
+    ${!state.custom ? `<div class="actions" style="margin-top:0">${[0, 2, 3].map(i => `<button class="swap" data-vary="${i}">🔀 第${'一二三四'[i]}段換一種說法</button>`).join('')}</div>` : ''}
+    ${state.level === 'basic' ? '<div class="tip">🌳 想寫得更豐富嗎？可以點右上角換成「進階版」，多回答幾題。</div>' : ''}
     <p class="lead">讀一讀，你想要修改，還是送出呢？</p>
     <div class="big-actions">
       <button class="btn secondary" data-view="edit">✏️ 我要修改</button>
@@ -611,6 +649,8 @@ function teacherHtml() {
   const subs = getSubs();
   return `<details class="teacher card"><summary>👩‍🏫 給老師：使用說明與已送出的作文（${subs.length} 篇）</summary>
     <p>・學生依序點選：類型 → 事件 → 時間、地點、人物 → 經過 → 看見聽見 → 表情、動作 → 語言、心理 → 原因、結果、心情變化 → 體會。每題都標示「選一個／可以選很多個／可以跳過」。</p>
+    <p>・<b>基礎版／進階版</b>：基礎版只出現必要題目；進階版多了「事前心情、心像什麼、心裡的話、哭完的心情、以後怎麼做」。右上角可以隨時切換。每頁的綠色標籤顯示正在寫第幾段。</p>
+    <p>・<b>🔀 換一種說法</b>：同樣的選擇可以換不同的連接詞和句型，讓學生比較、挑喜歡的。</p>
     <p>・每頁下方會即時顯示小幫手組好的句子。選項依「眼淚類型」和「事件」變化，系統會自動加上連接詞、標點，並把人物帶進句子裡。</p>
     <p>・想寫的不在選項裡，可以按「✏️ 自己寫」用打字或語音補充。最後可以選擇修改（回去改選項或直接改文字）或送出。</p>
     <p>・語音：電腦請用 Chrome／Edge；iPad 可用鍵盤上的麥克風鍵。右上角可以關閉「點選時唸出來」。</p>
@@ -657,7 +697,7 @@ function go(n) {
 $('prevBtn').onclick = () => go(state.page - 1);
 $('nextBtn').onclick = () => {
   const pg = PAGES[state.page];
-  const need = (pg.qs || []).find(id => Q[id].req && !vals(id).length);
+  const need = (pg.qs || []).find(id => shown(id) && Q[id].req && !vals(id).length);
   if (need) { toast('請先回答：' + Q[need].q.replace(/（.*）/, '')); speak('請先回答：' + Q[need].q.replace(/（.*）/, '')); document.querySelector(`[data-qbox="${need}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   go(state.page + 1);
 };
@@ -666,6 +706,7 @@ $('speakToggle').onclick = () => {
   try { localStorage.setItem('essay-speak', speakOn ? 'on' : 'off'); } catch (e) {}
 };
 $('speakToggle').setAttribute('aria-pressed', speakOn);
+$('levelPill').onclick = () => { state.level = state.level === 'basic' ? 'adv' : 'basic'; save(true); render(true); toast(state.level === 'basic' ? '換成基礎版' : '換成進階版，多了幾題可以寫'); };
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -674,6 +715,8 @@ document.addEventListener('click', e => {
   if (d.go !== undefined) { if (state.view === 'edit' && PAGES[+d.go].qs) state.view = 'preview'; go(+d.go); }
   else if (d.speak) speak(d.speak);
   else if (d.speakPreview) { const pg = PAGES[state.page]; speak(pg.paras.map(i => genParas()[i]).join('')); }
+  else if (d.level) { state.level = d.level; save(); render(true); }
+  else if (d.vary !== undefined) { if (!state.vary) state.vary = [0, 0, 0, 0]; state.vary[+d.vary] = (state.vary[+d.vary] || 0) + 1; save(); render(true); }
   else if (d.q) {
     const q = Q[d.q], v = d.v;
     let sel = state.sel[d.q] || [];
@@ -711,7 +754,7 @@ document.addEventListener('click', e => {
   }
   else if (d.print) doPrint(d.print, finalParas(), state.name);
   else if (d.dl) dl(d.dl, finalParas(), state.name);
-  else if (b.id === 'newEssay') { if (confirm('要開始寫一篇新的作文嗎？（已送出的作文老師還看得到）')) { state = blank(); save(true); render(); } }
+  else if (b.id === 'newEssay') { if (confirm('要開始寫一篇新的作文嗎？（已送出的作文老師還看得到）')) { const lv = state.level; state = blank(); state.level = lv; save(true); render(); } }
   else if (d.subPrint !== undefined) { const s = getSubs()[+d.subPrint]; doPrint('lined', s.paras, s.name); }
   else if (d.subDl !== undefined) { const s = getSubs()[+d.subDl]; dl('doc', s.paras, s.name); }
   else if (d.subDel !== undefined) { if (confirm('確定刪除這篇已送出的作文？')) { const a = getSubs(); a.splice(+d.subDel, 1); setSubs(a); render(true); const det = document.querySelector('details.teacher'); if (det) det.open = true; } }
