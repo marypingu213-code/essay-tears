@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作文小幫手：煩惱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+:root {
+  --paper: #fdf8ef;
+  --card: #ffffff;
+  --ink: #2a2622;
+  --muted: #6b6259;
+  --accent: #2f6db5;
+  --accent-soft: #e4eefa;
+  --warm: #f2a93b;
+  --warm-soft: #fff1d9;
+  --ok: #2e8b57;
+  --ok-soft: #e2f4ea;
+  --rec: #d6362b;
+  --line: #e2d8c8;
+  --display: "Huninn", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --body: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 20px; line-height: 1.6; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 4px solid var(--warm); outline-offset: 2px; }
+
+header.top { background: var(--card); border-bottom: 4px solid var(--accent); padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+header.top h1 { font-family: var(--display); font-size: 1.25rem; margin: 0; flex: 1 1 auto; }
+.save-state { font-size: .8rem; color: var(--muted); }
+.speak-toggle { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: .85rem; }
+.speak-toggle[aria-pressed="true"] { border-color: var(--ok); background: var(--ok-soft); }
+
+nav.steps { display: flex; gap: 6px; padding: 12px 16px 0; max-width: 1000px; margin: 0 auto; overflow-x: auto; }
+nav.steps button { flex: 1 0 auto; border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 10px; font-size: .8rem; white-space: nowrap; }
+nav.steps button.done { border-color: var(--ok); background: var(--ok-soft); }
+nav.steps button.current { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+
+main { max-width: 1000px; margin: 0 auto; padding: 16px 16px 130px; }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; }
+.step-title { font-family: var(--display); font-size: 1.55rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.step-title .emoji { font-size: 2.1rem; }
+.lead { font-size: 1.05rem; margin: 0 0 4px; color: var(--muted); }
+.tip { background: var(--warm-soft); border-left: 6px solid var(--warm); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+.topic-box { border: 3px dashed var(--accent); border-radius: 16px; padding: 16px; text-align: center; background: var(--accent-soft); }
+.topic-box .t { font-family: var(--display); font-size: 2.1rem; margin: 0; }
+
+label.name { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 700; }
+label.name input { font: inherit; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; min-width: 0; flex: 1 1 200px; }
+
+/* 題目與選項 */
+.q { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 16px; }
+.q:first-of-type { border-top: 0; padding-top: 0; margin-top: 6px; }
+.q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.q-head .text { font-size: 1.2rem; font-weight: 700; }
+.badge { font-size: .8rem; border-radius: 999px; padding: 1px 10px; font-weight: 700; }
+.badge.one { background: var(--accent-soft); color: var(--accent); }
+.badge.many { background: var(--warm-soft); color: #a8620a; }
+.badge.skip { background: #eee; color: var(--muted); }
+.icon-btn { border: 2px solid var(--line); background: var(--card); border-radius: 12px; padding: 2px 10px; font-size: 1rem; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.opts.long { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.opt { position: relative; border: 3px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 12px; text-align: left; display: flex; align-items: center; gap: 8px; min-height: 58px; }
+.opt .e { font-size: 1.7rem; line-height: 1; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.opt[aria-pressed="true"]::after { content: "✔"; position: absolute; top: -10px; right: -8px; background: var(--accent); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: .85rem; }
+.opt.other { border-style: dashed; color: var(--muted); }
+.opts.big .opt { flex-direction: column; text-align: center; justify-content: center; min-height: 110px; }
+.opts.big .opt .e { font-size: 2.4rem; }
+.opts.big .opt small { font-size: .8rem; color: var(--muted); font-weight: 400; }
+.other-row { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+.other-row input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 3px solid var(--accent); border-radius: 12px; }
+.mic { border: 3px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 4px 12px; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.mic.on { border-color: var(--rec); background: #fde3e1; color: var(--rec); animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(214,54,43,.5); } 50% { box-shadow: 0 0 0 10px rgba(214,54,43,0); } }
+.interim { color: var(--muted); font-size: .9rem; min-height: 1.2em; margin: 2px 0 0; }
+
+/* 即時預覽 */
+.preview { background: var(--ok-soft); border: 2px solid var(--ok); border-radius: 16px; padding: 14px 18px; }
+.preview h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--ok); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.preview p { margin: 4px 0; text-indent: 2em; font-size: 1.15rem; line-height: 1.9; }
+.preview .empty { text-indent: 0; color: var(--muted); font-size: 1rem; }
+
+/* 完成頁 */
+.essay { background: #fffdf7; border: 2px solid var(--line); border-radius: 16px; padding: 18px 22px; }
+.essay h2 { text-align: center; font-family: var(--display); margin: 0; font-size: 1.7rem; }
+.essay .by { text-align: center; color: var(--muted); margin: 0 0 10px; }
+.essay p { text-indent: 2em; font-size: 1.2rem; line-height: 2; margin: 0 0 8px; }
+.big-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.big-actions .btn { font-size: 1.3rem; padding: 18px; }
+.para-edit h3 { margin: 14px 0 6px; font-size: 1.05rem; color: var(--accent); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.para-edit textarea { width: 100%; font: inherit; font-size: 1.15rem; line-height: 2; min-height: 130px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; text-indent: 2em; background: #fffdf9; }
+.punct { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.punct button { border: 2px solid var(--line); background: var(--card); border-radius: 10px; min-width: 42px; padding: 0 8px; font-size: 1.05rem; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.jump button { border: 2px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 999px; padding: 2px 12px; font-size: .9rem; }
+.done-banner { text-align: center; font-family: var(--display); font-size: 1.8rem; color: var(--ok); margin: 0 0 10px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 700; font-size: 1.05rem; background: var(--accent); color: #fff; }
+.btn.secondary { background: var(--card); color: var(--accent); border: 3px solid var(--accent); }
+.btn.ok { background: var(--ok); }
+.btn.warn { background: var(--card); color: var(--rec); border: 2px solid var(--rec); font-size: .9rem; padding: 6px 12px; }
+
+footer.nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 3px solid var(--line); padding: 10px 16px; display: flex; justify-content: space-between; gap: 10px; z-index: 10; }
+footer.nav .btn { min-width: 140px; font-size: 1.2rem; }
+footer.nav .btn[disabled] { opacity: .35; cursor: default; }
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.toast.show { opacity: 1; }
+details.teacher { font-size: .9rem; color: var(--muted); }
+details.teacher summary { cursor: pointer; font-weight: 700; }
+.sub-list { list-style: none; padding: 0; margin: 8px 0; }
+.sub-list li { border-bottom: 1px solid var(--line); padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink); }
+.sub-list li b { flex: 1 1 200px; }
+.sub-list button { border: 2px solid var(--line); background: var(--card); border-radius: 10px; padding: 2px 10px; font-size: .85rem; }
+#printArea { display: none; }
+
+@media (max-width: 560px) {
+  body { font-size: 18px; }
+  .opts { grid-template-columns: repeat(2, 1fr); }
+  .opts.long { grid-template-columns: 1fr; }
+  footer.nav .btn { min-width: 0; flex: 1; }
+}
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  body { background: #fff; font-size: 14pt; }
+  header.top, nav.steps, main, footer.nav, .toast { display: none !important; }
+  #printArea { display: block; color: #000; }
+  .p-title { text-align: center; font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif; font-size: 22pt; margin: 0 0 4mm; }
+  .p-meta { display: flex; justify-content: space-between; font-size: 12pt; margin-bottom: 6mm; border-bottom: 1px solid #000; padding-bottom: 2mm; }
+  .p-lined p { font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif; font-size: 16pt; line-height: 13mm; text-indent: 2em; margin: 0;
+    background-image: linear-gradient(to bottom, transparent calc(13mm - 1px), #999 calc(13mm - 1px)); background-size: 100% 13mm; }
+  .p-grid { display: grid; grid-template-columns: repeat(20, 1fr); border-left: 1px solid #555; border-top: 1px solid #555; }
+  .p-grid span { aspect-ratio: 1 / 1; border-right: 1px solid #555; border-bottom: 1px solid #555; display: grid; place-items: center;
+    font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif; font-size: 15pt; break-inside: avoid; }
+}
+</style>
+<style>
+/* 煩惱版新增 */
+.home-link { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: .85rem; color: var(--ink); text-decoration: none; }
+.level-pill { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: .85rem; }
+.para-map { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.para-map span { border-radius: 10px; padding: 2px 10px; font-size: .8rem; background: #f1ede6; color: var(--muted); }
+.para-map span.on { background: var(--ok); color: #fff; font-weight: 700; }
+.preview .para-row { display: flex; gap: 8px; align-items: flex-start; }
+.preview .para-row p { flex: 1; }
+.swap { border: 2px solid var(--ok); background: #fff; color: var(--ok); border-radius: 999px; padding: 0 10px; font-size: .85rem; white-space: nowrap; margin-top: 6px; }
+.opts.sentence .opt { font-size: 1.05rem; line-height: 1.6; }
+.goal { font-size: .9rem; color: var(--muted); }
+.goal b { color: var(--ok); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home-link" href="../">🏠 題目</a>
+  <h1>✏️ 作文小幫手：煩惱</h1>
+  <button class="level-pill" id="levelPill"></button>
+  <button class="speak-toggle" id="speakToggle" aria-pressed="true">🔈 點選時唸出來</button>
+  <span class="save-state" id="saveState">會自動儲存在這台裝置</span>
+</header>
+<nav class="steps" id="stepNav" aria-label="寫作步驟"></nav>
+<main id="main"></main>
+<footer class="nav">
+  <button class="btn secondary" id="prevBtn">⬅ 上一步</button>
+  <button class="btn" id="nextBtn">下一步 ➡</button>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+
+<script>
+(() => {
+const TITLE = '煩惱';
+const STORE = 'essay-worries-v1';
+const SUBMIT_STORE = 'essay-worries-submitted';
+const PARA_NAMES = ['開頭', '我的煩惱', '解決煩惱', '結尾'];
+
+/* ================================================================
+   選項資料　{H} = 幫助我的人；{D} = 我的煩惱（一句話）
+   ================================================================ */
+const CATS = [
+  { v: 'school', e: '📚', label: '學校功課', sub: '功課、考試、上課' },
+  { v: 'friends', e: '👫', label: '朋友', sub: '交朋友、吵架、被笑' },
+  { v: 'family', e: '🏠', label: '家人', sub: '爸媽、兄弟姊妹、家裡的事' },
+  { v: 'self', e: '🙋', label: '我自己', sub: '緊張、健忘、沒信心' }
+];
+const EVENTS = {
+  school: [
+    { v: '功課常常寫不完', e: '📒', d: ['每天的功課都好多，我寫到很晚都寫不完。', '我寫得比別人慢，常常被提醒要快一點。', '有時候寫到一半，我就累得想放棄。'] },
+    { v: '考試常常考不好', e: '📝', d: ['考試前我有認真複習，可是一考試就忘光光。', '看到考卷上的紅色叉叉，我就好難過。', '我怕家人看到分數會失望。'] },
+    { v: '上課常常聽不懂', e: '🤯', d: ['老師上課講得很快，我常常跟不上。', '我不敢舉手問問題，怕同學笑我。', '回家寫功課的時候，我常常不知道怎麼寫。'] },
+    { v: '國字常常寫不好', e: '✍️', d: ['我寫的字常常歪歪扭扭的。', '有些字的筆畫好多，我總是記不起來。', '常常要擦掉重寫，作業簿都快破了。'] }
+  ],
+  friends: [
+    { v: '交不到好朋友', e: '🧍', d: ['下課的時候，大家都三三兩兩地一起玩。', '我很想加入，可是不知道該怎麼開口。', '常常只有我一個人坐在位子上。'] },
+    { v: '和好朋友吵架了', e: '💢', d: ['我們為了一件小事吵了起來。', '好朋友好幾天都不跟我說話。', '我很想和好，卻不知道該怎麼說。'] },
+    { v: '常常被同學取笑', e: '🤭', d: ['有些同學會笑我，還幫我取綽號。', '他們笑的時候，我的臉都紅了。', '我不知道該怎麼讓他們停下來。'] },
+    { v: '分組的時候常常沒有人找我', e: '🙋‍♂️', d: ['每次老師說要分組，我就開始緊張。', '大家很快就找到夥伴，只剩下我。', '我覺得自己好像不受歡迎。'] }
+  ],
+  family: [
+    { v: '爸爸媽媽太忙，沒有時間陪我', e: '⏰', d: ['爸爸媽媽每天都很晚才回家。', '我想和他們分享學校的事，他們卻很累。', '假日的時候，常常只有我一個人在家。'] },
+    { v: '常常和兄弟姊妹吵架', e: '🤼', d: ['我們常常為了搶東西吵起來。', '吵架的時候，大人常常只罵我。', '我覺得很不公平。'] },
+    { v: '家裡的大人常常吵架', e: '🌩️', d: ['家裡的大人常常為了一些事吵架。', '聽到他們大聲說話，我好害怕。', '我常常躲在房間裡，不知道該怎麼辦。'] },
+    { v: '家人生病了', e: '🏥', d: ['我的家人生病了，常常要去醫院。', '看到家人不舒服的樣子，我好擔心。', '我很想幫忙，卻不知道能做什麼。'] }
+  ],
+  self: [
+    { v: '一上台就會很緊張', e: '🎤', d: ['每次要上台說話，我的心就跳得好快。', '站在台上，我的手一直發抖，腦袋一片空白。', '我常常把準備好的話都忘記了。'] },
+    { v: '常常忘東忘西', e: '🎒', d: ['我常常忘記帶作業或課本。', '有時候連老師交代的事也會忘記。', '每次被提醒，我都覺得很懊惱。'] },
+    { v: '做事比別人慢', e: '🐢', d: ['不管是吃飯、寫功課還是整理書包，我都比別人慢。', '大家常常要等我，讓我很不好意思。', '我越急，就越做不好。'] },
+    { v: '對自己的外表沒有信心', e: '🪞', d: ['我覺得自己長得不夠好看。', '有人說我太矮或太胖，我就很在意。', '照鏡子的時候，我常常不開心。'] }
+  ]
+};
+const GENERIC_DETAILS = ['這件事讓我一直放在心上。', '我常常想著它，怎麼樣也忘不掉。', '我不知道該怎麼辦才好。'];
+const THINK = {
+  school: ['為什麼我就是做不好？', '要是我再聰明一點就好了。', '我該怎麼辦呢？'],
+  friends: ['大家是不是不喜歡我？', '要是有人願意陪我就好了。', '我該怎麼辦呢？'],
+  family: ['是不是我做錯了什麼？', '好希望家裡每天都開開心心的。', '我能幫上什麼忙呢？'],
+  self: ['為什麼只有我這樣？', '我是不是很差勁？', '要是煩惱可以消失就好了。']
+};
+const METHODS = {
+  school: ['每天訂一個小目標', '把不會的題目拿去問老師', '把功課分成小部分，一次寫一點'],
+  friends: ['主動和同學打招呼', '勇敢說出自己的感受', '先跟好朋友說對不起'],
+  family: ['主動幫忙做家事', '把我的想法告訴爸爸媽媽', '和家人約好時間一起聊天'],
+  self: ['每天練習一點點', '告訴自己「我可以的」', '學著接受不完美的自己']
+};
+const METHODS_COMMON = ['把煩惱說給家人聽', '把心情寫在日記裡', '深呼吸，讓自己冷靜下來', '去運動、流流汗', '畫畫或聽音樂，讓心情變好', '請老師幫忙'];
+const LEARN = {
+  school: '只要每天進步一點點，就很棒了',
+  friends: '交朋友需要勇敢和用心',
+  family: '家人之間要多說出心裡的話',
+  self: '每個人都不一樣，我要學著喜歡自己'
+};
+const LEARN_COMMON = ['遇到煩惱的時候，說出來會比較好', '煩惱不可怕，只要想辦法就能解決', '家人和朋友是我最好的幫手', '每個人都有煩惱，我並不孤單'];
+
+/* ================================================================
+   題目：mode one/many；req 必答；lv 2 = 只在進階版出現
+   ================================================================ */
+const cat = () => state.sel.cat?.[0] || '';
+const evObj = () => (EVENTS[cat()] || []).find(e => e.v === state.sel.event?.[0]);
+const list = (arr, e) => (arr || []).map(v => ({ v, e }));
+
+const Q = {
+  cat: { q: '你的煩惱和什麼有關？', mode: 'one', req: 1, big: 1, opts: () => CATS },
+  event: { q: '你的煩惱是什麼？', mode: 'one', req: 1, other: '自己寫我的煩惱', opts: () => EVENTS[cat()] || [] },
+  open: { q: '你想用哪一句話當作文的開頭？', mode: 'one', req: 1, long: 1, sentence: 1,
+    opts: () => [
+      { v: 'ask', e: '❓', text: '你有煩惱嗎？我有一個小小的煩惱，就是{D}。' },
+      { v: 'cloud', e: '☁️', text: '煩惱就像一朵烏雲，常常飄到我的心上。我最大的煩惱，就是{D}。' },
+      { v: 'plain', e: '🙂', text: '每個人都有煩惱，我也不例外。我的煩惱是{D}。' },
+      { v: 'sigh', e: '😮‍💨', text: '「唉！」我常常忍不住嘆氣，因為我有一個煩惱：{D}。' }
+    ] },
+  since: { q: '這個煩惱跟著你多久了？', mode: 'one', lv: 2,
+    opts: () => [{ v: '從上學期開始', e: '📅', s: '這個煩惱從上學期開始，就一直跟著我。' }, { v: '從這學期開始', e: '🗓️', s: '這個煩惱從這學期開始，就一直跟著我。' }, { v: '已經好久好久了', e: '⌛', s: '這個煩惱已經跟著我好久好久了。' }, { v: '最近才開始', e: '✨', s: '這個煩惱是最近才出現的，卻讓我很困擾。' }] },
+  when: { q: '什麼時候最常想到這個煩惱？', mode: 'many', req: 1,
+    opts: () => [{ v: '晚上寫功課的時候', e: '📖' }, { v: '下課的時候', e: '🔔' }, { v: '早上要上學的時候', e: '🌅' }, { v: '晚上睡覺前', e: '🛏️' }, { v: '考試的時候', e: '📝' }, { v: '回到家的時候', e: '🏠' }, { v: '上台的時候', e: '🎤' }, { v: '分組活動的時候', e: '👥' }] },
+  detail: { q: '這個煩惱是怎麼一回事？', mode: 'many', req: 1, long: 1, other: '自己加一句', hint: '選出和你一樣的句子，可以選很多句',
+    opts: () => list(evObj() ? evObj().d : GENERIC_DETAILS, '📌') },
+  effect: { q: '這個煩惱讓你變得怎麼樣？', mode: 'many', req: 1, long: 1,
+    opts: () => [{ v: '我常常睡不好', e: '😴' }, { v: '上課沒辦法專心', e: '😵‍💫' }, { v: '我變得不想說話', e: '🤐' }, { v: '吃飯都吃不下', e: '🍚' }, { v: '脾氣變得很不好', e: '😤' }, { v: '一直很想哭', e: '😢' }, { v: '一點都不想去上學', e: '🚪' }, { v: '沒有心情玩', e: '🧸' }] },
+  body: { q: '煩惱的時候，你會做什麼動作？', mode: 'many', lv: 2,
+    opts: () => [{ v: '一直嘆氣', e: '😮‍💨' }, { v: '皺著眉頭', e: '😟' }, { v: '咬著手指', e: '💅' }, { v: '一個人發呆', e: '😶' }, { v: '躲在房間裡', e: '🚪' }, { v: '偷偷地哭', e: '😭' }, { v: '把頭埋在枕頭裡', e: '🛏️' }] },
+  feel: { q: '你的心裡有什麼感覺？', mode: 'many', req: 1,
+    opts: () => [{ v: '難過', e: '😢' }, { v: '擔心', e: '😟' }, { v: '害怕', e: '😨' }, { v: '生氣', e: '😠' }, { v: '委屈', e: '😣' }, { v: '緊張', e: '😰' }, { v: '孤單', e: '🥺' }, { v: '失望', e: '😞' }, { v: '著急', e: '😫' }, { v: '丟臉', e: '😳' }] },
+  like: { q: '你的心好像什麼？', mode: 'one', lv: 2, long: 1,
+    opts: () => [{ v: '好像有一朵烏雲', e: '☁️' }, { v: '好像打了好多個結', e: '🪢' }, { v: '好像壓著一顆大石頭', e: '🪨' }, { v: '好像一團亂掉的毛線', e: '🧶' }, { v: '好像被關在小盒子裡', e: '📦' }] },
+  think: { q: '你心裡常常在想什麼？', mode: 'one', lv: 2, long: 1, other: '自己寫心裡的話', opts: () => list(THINK[cat()], '💭') },
+  method: { q: '你用了哪些方法對付煩惱？', mode: 'many', req: 1, long: 1, other: '自己寫一個方法', hint: '可以選很多個，小幫手會幫你排好順序',
+    opts: () => [...list(METHODS[cat()], '⭐'), ...list(METHODS_COMMON, '💡')] },
+  helper: { q: '誰幫助了你？', mode: 'one', req: 1, other: '自己寫是誰',
+    opts: () => [{ v: '媽媽', e: '👩' }, { v: '爸爸', e: '👨' }, { v: '老師', e: '👩‍🏫' }, { v: '輔導老師', e: '🧑‍🏫' }, { v: '好朋友', e: '🧑‍🤝‍🧑' }, { v: '哥哥姊姊', e: '👧' }, { v: '阿公阿嬤', e: '👵' }, { v: '我自己想辦法', e: '💪' }] },
+  say: { q: '幫助你的人說了什麼話？', mode: 'one', lv: 2, long: 1, other: '自己寫他說的話',
+    opts: () => list(['別擔心，我們一起想辦法。', '你已經很努力了。', '慢慢來，一次進步一點點就好。', '有什麼事都可以跟我說。', '每個人都會有煩惱，這很正常。'], '🗣️') },
+  result: { q: '後來，煩惱怎麼樣了？', mode: 'one', req: 1, long: 1,
+    opts: () => [{ v: '煩惱終於解決了', e: '🎉', s: '慢慢地，我的煩惱終於解決了。' }, { v: '煩惱變小了很多', e: '🤏', s: '慢慢地，我的煩惱變小了很多。' }, { v: '煩惱還在，但是我不再那麼害怕了', e: '🦁', s: '雖然煩惱還在，但是我已經不再那麼害怕了。' }, { v: '我還在努力中', e: '🏃', s: '這個煩惱還沒有完全解決，不過我還在努力中。' }] },
+  after: { q: '現在，你的心情怎麼樣？', mode: 'one', lv: 2, long: 1,
+    opts: () => [{ v: '心裡輕鬆多了', e: '😌', s: '現在，我的心裡輕鬆多了。' }, { v: '好像烏雲散開，太陽出來了', e: '🌤️', s: '現在，我的心裡好像烏雲散開，太陽又出來了。' }, { v: '又有了笑容', e: '😊', s: '現在，我的臉上又有了笑容。' }, { v: '更有信心了', e: '💪', s: '現在，我對自己更有信心了。' }] },
+  learn: { q: '這個煩惱讓你學到了什麼？', mode: 'many', req: 1, long: 1, other: '自己寫學到的事',
+    opts: () => [...(LEARN[cat()] ? [{ v: LEARN[cat()], e: '⭐' }] : []), ...list(LEARN_COMMON, '💡')] },
+  end: { q: '你想用哪一句話當作文的結尾？', mode: 'one', req: 1, long: 1, sentence: 1,
+    opts: () => [
+      { v: 'cloud', e: '🌈', text: '煩惱就像一朵烏雲，雖然會讓天空暗下來，但是只要想辦法，太陽總會再出來。' },
+      { v: 'self', e: '💪', text: '以後再遇到煩惱，我會告訴自己：「別怕，一定有辦法！」' },
+      { v: 'advice', e: '🤝', text: '如果你也有煩惱，不要一個人悶在心裡，試著說出來，你會發現事情沒有那麼糟。' },
+      { v: 'thanks', e: '🙏', text: '謝謝{H}在我煩惱的時候陪著我，讓我知道我不是一個人。', needH: 1 }
+    ] }
+};
+Object.entries(Q).forEach(([k, q]) => { q.id = k; });
+
+const PAGES = [
+  { id: 'start', nav: '1 開始', emoji: '👋', title: '開始寫作文', qs: ['cat'], paras: [] },
+  { id: 'event', nav: '2 我的煩惱', emoji: '🤔', title: '我的煩惱是什麼？', qs: ['event'], paras: [0] },
+  { id: 'open', nav: '3 開頭', emoji: '🌱', title: '選一個開頭', qs: ['open', 'since'], paras: [0] },
+  { id: 'detail', nav: '4 怎麼一回事', emoji: '🔍', title: '煩惱是怎麼一回事？', qs: ['when', 'detail'], paras: [1] },
+  { id: 'effect', nav: '5 影響', emoji: '🌧️', title: '煩惱帶給我的影響', qs: ['effect', 'body'], paras: [1] },
+  { id: 'feel', nav: '6 心情', emoji: '💗', title: '我的心情和想法', qs: ['feel', 'like', 'think'], paras: [1] },
+  { id: 'method', nav: '7 解決方法', emoji: '🛠️', title: '我怎麼對付煩惱？', qs: ['method'], paras: [2] },
+  { id: 'help', nav: '8 幫助和結果', emoji: '🤝', title: '誰幫助我？後來呢？', qs: ['helper', 'say', 'result', 'after'], paras: [2] },
+  { id: 'end', nav: '9 結尾', emoji: '🌈', title: '我學到了什麼？', qs: ['learn', 'end'], paras: [3] },
+  { id: 'final', nav: '10 完成', emoji: '🎉', title: '完成作文' }
+];
+
+/* ================= 狀態 ================= */
+const blank = () => ({ page: 0, name: '', level: 'basic', sel: {}, other: {}, vary: [0, 0, 0, 0], view: 'preview', custom: null, customSrc: '', submittedAt: '' });
+let state = blank();
+let speakOn = true;
+try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && typeof s === 'object') state = Object.assign(state, s); } catch (e) {}
+try { speakOn = localStorage.getItem('essay-speak') !== 'off'; } catch (e) {}
+let saveTimer = null;
+function save(now) {
+  clearTimeout(saveTimer);
+  const go = () => {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); $('saveState').textContent = '✅ 已自動儲存'; }
+    catch (e) { $('saveState').textContent = '⚠️ 無法自動儲存，請記得下載'; }
+  };
+  now ? go() : (saveTimer = setTimeout(go, 300));
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); }
+function getSubs() { try { return JSON.parse(localStorage.getItem(SUBMIT_STORE) || '[]'); } catch (e) { return []; } }
+function setSubs(a) { try { localStorage.setItem(SUBMIT_STORE, JSON.stringify(a)); } catch (e) {} }
+const shown = id => !(Q[id].lv === 2 && state.level === 'basic');
+
+/* ================= 文句產生與潤飾 ================= */
+function clean(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/[，。！？、,.!?；;]+$/, ''); }
+function joinList(a, w = '和') { return a.length <= 1 ? (a[0] || '') : a.length === 2 ? a[0] + w + a[1] : a.slice(0, -1).join('、') + w + a[a.length - 1]; }
+function end(s) { s = (s || '').trim(); return !s ? '' : /[。！？」…]$/.test(s) ? s : s.replace(/[，、；：,]$/, '') + '。'; }
+function optOf(id, v) { return Q[id].opts().find(o => o.v === v); }
+function vals(id) {
+  if (!shown(id)) return [];
+  const valid = Q[id].opts().map(o => o.v);
+  const out = (state.sel[id] || []).filter(v => valid.includes(v));
+  if ((state.sel[id] || []).includes('__other') && clean(state.other[id])) out.push({ other: clean(state.other[id]) });
+  return out;
+}
+const one = id => vals(id)[0];
+const txt = v => typeof v === 'object' ? v.other : R(v);
+function D() { const e = one('event'); return !e ? '＿＿＿＿' : typeof e === 'object' ? e.other : e; }
+function H() { const h = one('helper'); if (!h) return '家人'; const t = typeof h === 'object' ? h.other : h; return t === '我自己想辦法' ? '' : t; }
+function R(s) { return String(s).replace(/\{D\}/g, D()).replace(/\{H\}/g, H() || '大家'); }
+// 依「換一種說法」的次數，從幾種說法中挑一種
+function picker(i) { let n = 0; const seed = state.vary[i] || 0; return arr => arr[(seed + n++) % arr.length]; }
+
+function genParas() {
+  const p = ['', '', '', ''];
+  // 第一段：開頭（點題）
+  {
+    const o = one('open');
+    if (o) p[0] += R(optOf('open', o).text);
+    else if (one('event')) p[0] += `我的煩惱是${D()}。`;
+    const s = one('since');
+    if (s) p[0] += optOf('since', s).s;
+  }
+  // 第二段：煩惱的情形、影響、心情
+  {
+    const pk = picker(1);
+    let s = '';
+    const when = vals('when').map(txt);
+    if (when.length) s += pk(['每次{W}，這個煩惱就會跑出來。', '{W}，是我最容易想起這個煩惱的時刻。', '只要一到{W}，我就會開始煩惱。']).replace('{W}', joinList(when, '或是'));
+    s += vals('detail').map(v => end(txt(v))).join('');
+    const ef = vals('effect').map(txt);
+    if (ef.length) s += pk(['因為這個煩惱，', '這個煩惱一直困擾著我，', '為了這件事，']) + ef.join('，') + '。';
+    const body = vals('body').map(txt);
+    if (body.length) s += pk(['煩惱的時候，我會', '每次一想到這件事，我就']) + body.join('，') + '。';
+    const feel = vals('feel').map(txt);
+    if (feel.length) {
+      let f = feel.length === 1 ? pk(['我的心裡好{a}', '我覺得非常{a}']).replace('{a}', feel[0]) : pk(['我的心裡又{a}', '我覺得又{a}']).replace('{a}', feel.join('又'));
+      const lk = one('like');
+      if (lk) f += '，心裡' + txt(lk);
+      s += f + '。';
+    } else if (one('like')) s += '我的心裡' + txt(one('like')) + '。';
+    const th = one('think');
+    if (th) s += pk(['我常常想：', '我心裡一直想：', '我忍不住問自己：']) + `「${end(txt(th))}」`;
+    p[1] = s;
+  }
+  // 第三段：解決方法、幫助、結果
+  {
+    const pk = picker(2);
+    let s = '';
+    const ms = vals('method').map(txt);
+    if (ms.length === 1) s += pk(['為了解決這個煩惱，我試著', '我不想一直被煩惱困住，所以我試著', '我決定勇敢面對煩惱，試著']) + ms[0] + '。';
+    else if (ms.length > 1) {
+      s += pk(['為了解決這個煩惱，我想了一些辦法。', '我不想一直被煩惱困住，所以開始想辦法。', '我決定勇敢面對煩惱。']);
+      const con = pk([['首先，', '接著，', '另外，', '還有，', '最後，'], ['第一，', '第二，', '第三，', '第四，', '第五，'], ['一開始，', '後來，', '同時，', '此外，', '最後，']]);
+      const ordinal = con[0] === '第一，';
+      ms.forEach((m, i) => { const c = ordinal ? con[Math.min(i, 4)] : i === ms.length - 1 && ms.length > 2 ? con[4] : con[Math.min(i, 3)]; s += `${c}我${m.replace(/^我/, '')}。`; });
+    }
+    const h = H();
+    const say = one('say');
+    if (one('helper')) {
+      if (!h) s += pk(['這一次，我靠自己想辦法。', '雖然沒有人幫忙，但是我自己想辦法面對。']);
+      else if (say) s += pk(['{H}知道我的煩惱以後，溫柔地對我說：', '{H}拍拍我的肩膀說：', '{H}陪在我身邊，對我說：']).replace('{H}', h) + `「${end(txt(say))}」`;
+      else s += pk(['{H}知道我的煩惱以後，一直陪著我、幫助我。', '還好有{H}的幫忙，我才不會一個人面對。']).replace(/\{H\}/g, h);
+    }
+    const r = one('result');
+    if (r) s += optOf('result', r).s;
+    const a = one('after');
+    if (a) s += optOf('after', a).s;
+    p[2] = s;
+  }
+  // 第四段：體會與結尾
+  {
+    const pk = picker(3);
+    let s = '';
+    const ln = vals('learn').map(txt);
+    const lead = pk(['經過這次的煩惱，我明白了：', '這個煩惱讓我學到：', '現在我知道了：']);
+    if (ln.length === 1) s += lead + ln[0] + '。';
+    else if (ln.length > 1) s += lead + ln.slice(0, -1).join('；') + '；還有，' + ln[ln.length - 1] + '。';
+    const e = one('end');
+    if (e) s += R(optOf('end', e).text);
+    p[3] = s;
+  }
+  return p;
+}
+function finalParas() { return (state.custom || genParas()).map(p => p.trim()).filter(Boolean); }
+function countChars(a) { return a.join('').replace(/\s/g, '').length; }
+
+/* ================= 朗讀 ================= */
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-TW'; u.rate = 0.85;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+/* ================= 語音輸入 ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recEl = null;
+function stopRec() { if (rec) { try { rec.stop(); } catch (e) {} } }
+function startRec(btn, el, interimEl) {
+  if (!SR) { alert('這個瀏覽器不支援網頁語音輸入。\n\n・電腦：請用 Chrome 或 Edge\n・iPad／手機：點一下輸入框，再按鍵盤上的 🎤 麥克風鍵'); el.focus(); return; }
+  if (rec) { const same = recEl === el; stopRec(); if (same) return; }
+  const r = new SR();
+  r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
+  rec = r; recEl = el;
+  const orig = btn.textContent;
+  btn.classList.add('on'); btn.textContent = '⏹ 說完按我';
+  if (interimEl) interimEl.textContent = '🎙️ 請開始說話…';
+  r.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      if (res.isFinal) insertText(el, res[0].transcript.replace(/\s+/g, ''));
+      else interim += res[0].transcript;
+    }
+    if (interimEl) interimEl.textContent = interim ? '🎙️ ' + interim : '';
+  };
+  r.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') alert('沒有麥克風權限。請在瀏覽器網址列旁邊允許使用麥克風。');
+    else if (ev.error === 'no-speech') toast('沒有聽到聲音，再試一次');
+    else if (ev.error !== 'aborted') toast('語音輸入出了問題：' + ev.error);
+  };
+  r.onend = () => { btn.classList.remove('on'); btn.textContent = orig; if (interimEl) interimEl.textContent = ''; if (rec === r) { rec = null; recEl = null; } };
+  try { r.start(); } catch (e) { r.onend(); }
+}
+function insertText(el, text) {
+  const useCursor = document.activeElement === el || el._hadFocus;
+  const s = useCursor ? el.selectionStart : el.value.length, e = useCursor ? el.selectionEnd : el.value.length;
+  el.value = el.value.slice(0, s) + text + el.value.slice(e);
+  el.setSelectionRange(s + text.length, s + text.length);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/* ================= 畫面 ================= */
+function optLabel(q, o) { return q.sentence ? R(o.text) : R(o.v); }
+function qHtml(id) {
+  const q = Q[id];
+  if (!shown(id)) return '';
+  let opts = q.opts();
+  if (!H()) opts = opts.filter(o => !o.needH);
+  const sel = state.sel[id] || [];
+  const badge = q.mode === 'one' ? '<span class="badge one">選一個</span>' : '<span class="badge many">可以選很多個</span>';
+  const skip = q.req ? '' : '<span class="badge skip">可以跳過</span>';
+  const otherOn = sel.includes('__other');
+  return `<div class="q" data-qbox="${id}">
+    <div class="q-head"><span class="text">${esc(q.q)}</span>${badge}${skip}
+      <button class="icon-btn" data-speak="${esc(q.q)}" aria-label="朗讀題目">🔊</button></div>
+    ${q.hint ? `<div class="lead" style="margin-top:-4px">${esc(q.hint)}</div>` : ''}
+    <div class="opts${q.long ? ' long' : ''}${q.big ? ' big' : ''}${q.sentence ? ' sentence' : ''}">
+      ${opts.map(o => `<button class="opt" data-q="${id}" data-v="${esc(o.v)}" aria-pressed="${sel.includes(o.v)}">${o.e ? `<span class="e">${esc(o.e)}</span>` : ''}<span>${esc(optLabel(q, o))}${o.sub ? `<br><small>${esc(o.sub)}</small>` : ''}</span></button>`).join('')}
+      ${q.other ? `<button class="opt other" data-q="${id}" data-v="__other" aria-pressed="${otherOn}"><span class="e">✏️</span><span>${esc(q.other)}</span></button>` : ''}
+    </div>
+    ${q.other && otherOn ? `<div class="other-row"><input data-other="${id}" value="${esc(state.other[id] || '')}" placeholder="用打的，或按麥克風用說的"><button class="mic" data-mic-other="${id}">🎤 用說的</button></div><p class="interim" data-interim="${id}"></p>` : ''}
+  </div>`;
+}
+function paraMap(active) {
+  return `<div class="para-map">${PARA_NAMES.map((n, i) => `<span class="${active.includes(i) ? 'on' : ''}">第${'一二三四'[i]}段 ${n}</span>`).join('')}</div>`;
+}
+function previewHtml(pg) {
+  if (!pg.paras || !pg.paras.length) return '';
+  const paras = genParas();
+  const rows = pg.paras.filter(i => paras[i]).map(i => `<div class="para-row"><p>${esc(paras[i])}</p>${i > 0 ? `<button class="swap" data-vary="${i}">🔀 換一種說法</button>` : ''}</div>`);
+  return `<section class="preview" id="preview"><h3>📝 小幫手幫你寫成句子了 <button class="icon-btn" data-speak-preview="1">🔊 唸給我聽</button></h3>
+    ${rows.length ? rows.join('') : '<p class="empty">點選上面的選項，句子就會出現在這裡。</p>'}</section>`;
+}
+function updatePreview() {
+  const el = $('preview');
+  if (!el) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = previewHtml(PAGES[state.page]);
+  el.replaceWith(tmp.firstElementChild);
+}
+function missingReq(pg) { return (pg.qs || []).find(id => shown(id) && Q[id].req && !vals(id).length); }
+function renderNav() {
+  $('stepNav').innerHTML = PAGES.map((p, i) => {
+    const started = p.qs ? p.qs.some(id => vals(id).length) : !!state.submittedAt;
+    return `<button data-go="${i}" class="${i === state.page ? 'current' : started && !missingReq(p) ? 'done' : ''}">${p.nav}</button>`;
+  }).join('');
+  $('prevBtn').disabled = state.page === 0;
+  $('nextBtn').style.visibility = state.page === PAGES.length - 1 ? 'hidden' : 'visible';
+  $('nextBtn').textContent = state.page === PAGES.length - 2 ? '看我的作文 ✅' : '下一步 ➡';
+  $('levelPill').textContent = state.level === 'basic' ? '🌱 基礎版' : '🌳 進階版';
+}
+
+function render(keepScroll) {
+  stopRec();
+  const y = window.scrollY;
+  const pg = PAGES[state.page];
+  let h = '';
+  if (pg.id === 'start') {
+    h = `<section class="card">
+      <div class="topic-box"><p class="t">${TITLE}</p></div>
+      <p style="margin:12px 0 4px">每個人都有煩惱。這次我們要寫<b>一個讓你煩惱的事</b>，還有<b>你是怎麼面對它的</b>。</p>
+      <p style="margin:0 0 12px">你只要<b>一題一題點選答案</b>，小幫手就會幫你把句子寫好，最後變成一篇作文！</p>
+      <button class="btn secondary" data-speak="作文題目，煩惱。每個人都有煩惱。這次我們要寫一個讓你煩惱的事，還有你是怎麼面對它的。你只要一題一題點選答案，小幫手就會幫你把句子寫好。">🔊 唸給我聽</button>
+      <label class="name" style="margin-top:14px">✍️ 我的名字：<input id="nameInput" value="${esc(state.name)}" placeholder="寫上名字" autocomplete="off"></label>
+    </section>
+    <section class="card">
+      <div class="q"><div class="q-head"><span class="text">要寫哪一種版本？</span><span class="badge one">選一個</span><span class="badge skip">老師可以幫忙選</span></div>
+      <div class="opts big">
+        <button class="opt" data-level="basic" aria-pressed="${state.level === 'basic'}"><span class="e">🌱</span><span>基礎版<br><small>題目比較少，一步一步寫</small></span></button>
+        <button class="opt" data-level="adv" aria-pressed="${state.level === 'adv'}"><span class="e">🌳</span><span>進階版<br><small>多了動作、比喻、心裡的話，可以寫更多</small></span></button>
+      </div></div>
+      ${qHtml('cat')}
+    </section>
+    ${teacherHtml()}`;
+  } else if (pg.qs) {
+    const c = CATS.find(x => x.v === cat());
+    h = `<section class="card">
+      <h2 class="step-title"><span class="emoji">${pg.emoji}</span>${pg.title}</h2>
+      ${c ? `<p class="lead">${c.e} ${c.label}${one('event') ? '・' + esc(D()) : ''}</p>` : ''}
+      ${paraMap(pg.paras)}
+      ${pg.qs.map(qHtml).join('')}
+    </section>
+    ${previewHtml(pg)}`;
+  } else h = finalHtml();
+  $('main').innerHTML = h;
+  renderNav();
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+function essayBox(paras) {
+  return `<div class="essay"><h2>${TITLE}</h2><p class="by">${esc(state.name || '')}</p>${paras.map(p => `<p>${esc(p)}</p>`).join('') || '<p style="text-indent:0">還沒有內容，請回到前面點選答案。</p>'}</div>`;
+}
+function goalHtml(n) {
+  const goal = state.level === 'basic' ? 250 : 400;
+  return `<span class="goal">全文共 <b>${n}</b> 字（${state.level === 'basic' ? '基礎版' : '進階版'}建議 ${goal} 字以上${n >= goal ? '，達成了！🎯' : ''}）</span>`;
+}
+function finalHtml() {
+  const gen = genParas();
+  const paras = finalParas();
+  const stale = state.custom && JSON.stringify(gen) !== state.customSrc;
+  const missing = PAGES.filter(p => p.qs && missingReq(p));
+  const printBtns = `<div class="actions">
+      <button class="btn ok" data-print="lined">🖨️ 列印（橫線紙）</button>
+      <button class="btn ok" data-print="grid">🖨️ 列印（稿紙格子）</button>
+      <button class="btn secondary" data-dl="doc">💾 下載 Word 檔</button>
+      <button class="btn secondary" data-dl="txt">💾 下載文字檔</button>
+    </div><p style="font-size:.9rem;color:var(--muted)">想存成 PDF：按「列印」後，印表機選「另存為 PDF」。</p>`;
+  if (state.view === 'done') {
+    return `<section class="card">
+      <p class="done-banner">🎉 作文送出了！你好棒！</p>
+      ${essayBox(paras)}
+      <p>${goalHtml(countChars(paras))}　・　送出時間：${esc(state.submittedAt)}</p>
+      ${printBtns}
+      <div class="actions">
+        <button class="btn secondary" data-view="edit">✏️ 我還想再修改</button>
+        <button class="btn warn" id="newEssay">🆕 寫一篇新的作文</button>
+      </div>
+    </section>`;
+  }
+  if (state.view === 'edit') {
+    const cur = state.custom || gen;
+    return `<section class="card">
+      <h2 class="step-title"><span class="emoji">✏️</span>修改我的作文</h2>
+      <div class="tip"><b>方法一：回去改選項</b>（小幫手會重新幫你寫句子）
+        <div class="jump">${PAGES.filter(p => p.qs).map(p => `<button data-go="${PAGES.indexOf(p)}">${p.emoji} ${p.title}</button>`).join('')}</div>
+        <b>方法二：直接改下面的文字</b>（可以打字，也可以用說的）</div>
+      <div class="para-edit">${cur.map((p, i) => `<div><h3>第${'一二三四五六'[i] || i + 1}段 ${PARA_NAMES[i] || ''} <button class="mic" data-mic-para="${i}">🎤 用說的加句子</button></h3>
+        <textarea data-para="${i}">${esc(p)}</textarea><p class="interim" data-interim="para${i}"></p>
+        <div class="punct">${['，', '。', '！', '？', '「', '」', '：'].map(c => `<button data-punct="${c}" data-para-t="${i}">${c}</button>`).join('')}</div></div>`).join('')}</div>
+      <div class="big-actions">
+        <button class="btn ok" data-view="preview">✅ 改好了</button>
+        ${state.custom ? '<button class="btn secondary" id="restore">↩️ 還原成小幫手寫的</button>' : ''}
+      </div>
+    </section>`;
+  }
+  return `<section class="card">
+    <h2 class="step-title"><span class="emoji">🎉</span>你的作文完成了！</h2>
+    ${missing.length ? `<div class="tip">⚠️ 還有地方沒選：${missing.map(p => `<button class="icon-btn" data-go="${PAGES.indexOf(p)}">${p.emoji} ${p.title}</button>`).join(' ')}</div>` : ''}
+    ${stale ? `<div class="tip">🔄 你改過前面的選項，但這篇作文是你之前改過的文字。<div class="actions"><button class="btn secondary" id="useGen">用新的選項重新產生</button><button class="btn secondary" id="keepCustom">保留我改的文字</button></div></div>` : ''}
+    ${essayBox(paras)}
+    <p>${goalHtml(countChars(paras))}　<button class="icon-btn" id="readAll">🔊 唸整篇給我聽</button></p>
+    ${!state.custom ? `<div class="actions" style="margin-top:0">${[1, 2, 3].map(i => `<button class="swap" data-vary="${i}">🔀 第${'一二三四'[i]}段換一種說法</button>`).join('')}</div>` : ''}
+    ${state.level === 'basic' ? '<div class="tip">🌳 想寫得更豐富嗎？可以點右上角換成「進階版」，多回答幾題。</div>' : ''}
+    <p class="lead">讀一讀，你想要修改，還是送出呢？</p>
+    <div class="big-actions">
+      <button class="btn secondary" data-view="edit">✏️ 我要修改</button>
+      <button class="btn ok" id="submit">📮 送出作文</button>
+    </div>
+  </section>`;
+}
+function teacherHtml() {
+  const subs = getSubs();
+  return `<details class="teacher card"><summary>👩‍🏫 給老師：使用說明與已送出的作文（${subs.length} 篇）</summary>
+    <p>・<b>四段結構</b>：開頭（點題）→ 我的煩惱（情形、影響、心情）→ 解決煩惱（方法、幫助、結果）→ 結尾（體會）。每頁上方的綠色標籤顯示這一頁在寫哪一段。</p>
+    <p>・<b>基礎版／進階版</b>：基礎版只出現必要題目；進階版多了「持續多久、動作、比喻、心裡的話、別人說的話、現在的心情」。右上角可以隨時切換。</p>
+    <p>・<b>開頭、結尾直接選句子</b>：四種開頭（問句、比喻、直接說、狀聲詞）和四種結尾（呼應比喻、勉勵自己、給別人建議、感謝），會自動帶入學生選的煩惱和人物。</p>
+    <p>・<b>🔀 換一種說法</b>：同樣的選擇可以換不同的連接詞和句型，讓學生比較、挑喜歡的。</p>
+    <p>・選項依煩惱類型改變；不在選項裡的，可以按「✏️ 自己寫」用打字或語音補充。最後可以修改或送出。</p>
+    <p>・送出的作文存在<b>這台裝置</b>的瀏覽器中，可在下面列印或下載。</p>
+    ${subs.length ? `<ul class="sub-list">${subs.map((s, i) => `<li><b>${esc(s.name || '（未寫名字）')}　${esc(s.at)}　${countChars(s.paras)} 字</b>
+      <button data-sub-print="${i}">🖨️ 列印</button><button data-sub-dl="${i}">💾 Word</button><button data-sub-del="${i}">🗑️ 刪除</button></li>`).join('')}</ul>` : '<p>目前還沒有送出的作文。</p>'}
+  </details>`;
+}
+
+/* ================= 列印與下載 ================= */
+function doPrint(mode, paras, name) {
+  if (!paras.length) { toast('還沒有內容可以列印'); return; }
+  const meta = `<div class="p-meta"><span>姓名：${esc(name || '＿＿＿＿＿＿')}</span><span>字數：${countChars(paras)} 字</span><span>日期：${new Date().toLocaleDateString('zh-TW')}</span></div>`;
+  let body;
+  if (mode === 'grid') {
+    const rows = [];
+    paras.forEach(p => { const ch = Array.from('\u3000\u3000' + p); for (let i = 0; i < ch.length; i += 20) { const r = ch.slice(i, i + 20); while (r.length < 20) r.push(''); rows.push(r); } });
+    const minRows = Math.max(rows.length + 2, 20);
+    while (rows.length < minRows) rows.push(Array(20).fill(''));
+    body = `<div class="p-grid">${rows.flat().map(c => `<span>${esc(c)}</span>`).join('')}</div>`;
+  } else body = `<div class="p-lined">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>`;
+  $('printArea').innerHTML = `<h1 class="p-title">${TITLE}</h1>${meta}${body}`;
+  setTimeout(() => window.print(), 50);
+}
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function dl(kind, paras, name) {
+  const base = `${TITLE}_${name || '作文'}`;
+  if (kind === 'txt') download(base + '.txt', '\ufeff' + `${TITLE}\n姓名：${name}\n\n` + paras.map(p => '　　' + p).join('\n\n') + '\n', 'text/plain;charset=utf-8');
+  else download(base + '.doc', '\ufeff' + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${TITLE}</title>
+    <style>body{font-family:"標楷體","DFKai-SB",serif;font-size:16pt;line-height:2}h1{text-align:center;font-size:22pt}p{text-indent:2em;margin:0 0 6pt}</style></head>
+    <body><h1>${TITLE}</h1><p style="text-indent:0">姓名：${esc(name)}</p>${paras.map(p => `<p>${esc(p)}</p>`).join('')}</body></html>`, 'application/msword');
+}
+
+/* ================= 事件 ================= */
+function go(n) {
+  state.page = Math.max(0, Math.min(PAGES.length - 1, n));
+  if (PAGES[state.page].id === 'final' && state.view !== 'done') state.view = 'preview';
+  save(true); render();
+}
+$('prevBtn').onclick = () => go(state.page - 1);
+$('nextBtn').onclick = () => {
+  const need = missingReq(PAGES[state.page]);
+  if (need) {
+    const msg = '請先回答：' + Q[need].q;
+    toast(msg); speak(msg);
+    document.querySelector(`[data-qbox="${need}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  go(state.page + 1);
+};
+$('speakToggle').onclick = () => {
+  speakOn = !speakOn; $('speakToggle').setAttribute('aria-pressed', speakOn);
+  try { localStorage.setItem('essay-speak', speakOn ? 'on' : 'off'); } catch (e) {}
+};
+$('speakToggle').setAttribute('aria-pressed', speakOn);
+$('levelPill').onclick = () => { state.level = state.level === 'basic' ? 'adv' : 'basic'; save(true); render(true); toast(state.level === 'basic' ? '換成基礎版' : '換成進階版，多了幾題可以寫'); };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.go !== undefined) { if (state.view === 'edit' && PAGES[+d.go].qs) state.view = 'preview'; go(+d.go); }
+  else if (d.speak) speak(d.speak);
+  else if (d.speakPreview) { const g = genParas(); speak(PAGES[state.page].paras.map(i => g[i]).join('')); }
+  else if (d.level) { state.level = d.level; save(); render(true); }
+  else if (d.vary !== undefined) { state.vary[+d.vary] = (state.vary[+d.vary] || 0) + 1; save(); render(true); }
+  else if (d.q) {
+    const q = Q[d.q], v = d.v;
+    let sel = state.sel[d.q] || [];
+    const on = sel.includes(v);
+    if (q.mode === 'one') sel = on ? [] : [v];
+    else sel = on ? sel.filter(x => x !== v) : [...sel, v];
+    state.sel[d.q] = sel;
+    if (!on && speakOn && v !== '__other') { const o = optOf(d.q, v); speak(o ? optLabel(q, o) : v); }
+    save(); render(true);
+    if (v === '__other' && !on) document.querySelector(`[data-other="${d.q}"]`)?.focus();
+  }
+  else if (d.micOther) startRec(b, document.querySelector(`[data-other="${d.micOther}"]`), document.querySelector(`[data-interim="${d.micOther}"]`));
+  else if (d.micPara !== undefined) startRec(b, document.querySelector(`textarea[data-para="${d.micPara}"]`), document.querySelector(`[data-interim="para${d.micPara}"]`));
+  else if (d.punct) { const ta = document.querySelector(`textarea[data-para="${d.paraT}"]`); insertText(ta, d.punct); ta.focus({ preventScroll: true }); }
+  else if (d.view) {
+    if (d.view === 'edit' && !state.custom) { state.custom = genParas(); state.customSrc = JSON.stringify(genParas()); }
+    if (d.view === 'edit' && state.submittedAt) state.submittedAt = '';
+    state.view = d.view; save(true); render();
+  }
+  else if (b.id === 'restore') { if (confirm('要還原成小幫手寫的句子嗎？你改過的文字會不見。')) { state.custom = null; state.view = 'preview'; save(true); render(); } }
+  else if (b.id === 'useGen') { state.custom = null; save(true); render(true); }
+  else if (b.id === 'keepCustom') { state.customSrc = JSON.stringify(genParas()); save(true); render(true); }
+  else if (b.id === 'readAll') speak(TITLE + '。' + finalParas().join(''));
+  else if (b.id === 'submit') {
+    const paras = finalParas();
+    if (!paras.length) { toast('還沒有內容喔'); return; }
+    if (!confirm('確定要送出作文嗎？')) return;
+    state.submittedAt = new Date().toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short' });
+    state.view = 'done';
+    const subs = getSubs(); subs.unshift({ name: state.name, at: state.submittedAt, paras }); setSubs(subs);
+    save(true); render(); speak('作文送出了！你好棒！');
+  }
+  else if (d.print) doPrint(d.print, finalParas(), state.name);
+  else if (d.dl) dl(d.dl, finalParas(), state.name);
+  else if (b.id === 'newEssay') { if (confirm('要開始寫一篇新的作文嗎？（已送出的作文老師還看得到）')) { const lv = state.level; state = blank(); state.level = lv; save(true); render(); } }
+  else if (d.subPrint !== undefined) { const s = getSubs()[+d.subPrint]; doPrint('lined', s.paras, s.name); }
+  else if (d.subDl !== undefined) { const s = getSubs()[+d.subDl]; dl('doc', s.paras, s.name); }
+  else if (d.subDel !== undefined) { if (confirm('確定刪除這篇已送出的作文？')) { const a = getSubs(); a.splice(+d.subDel, 1); setSubs(a); render(true); const det = document.querySelector('details.teacher'); if (det) det.open = true; } }
+});
+document.addEventListener('mousedown', e => { if (e.target.closest('.punct button')) e.preventDefault(); });
+document.addEventListener('focusin', e => { if (e.target.matches('textarea, input')) e.target._hadFocus = true; });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'nameInput') state.name = t.value;
+  else if (t.dataset.other) { state.other[t.dataset.other] = t.value; updatePreview(); }
+  else if (t.dataset.para !== undefined) state.custom[+t.dataset.para] = t.value;
+  else return;
+  save();
+});
+window.addEventListener('afterprint', () => { $('printArea').innerHTML = ''; });
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+render();
+})();
+</script>
+</body>
+</html>
